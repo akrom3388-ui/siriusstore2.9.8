@@ -1,5 +1,13 @@
 # SIRIUS STORE — APK (GitHub Actions orqali yig'iladi)
 
+## v2.9.9
+- Qizil "Bosish qabul qilinmadi" xabari va versiya yozuvi olib tashlandi.
+- Ikonkalar internetsiz ham ishlaydi.
+- Xotira to'lsa ogohlantirish; yuborilmagan Telegram xabarlari qayta yuboriladi.
+- Chek raqami takrorlanishi kamaytirildi; o'chirilganlar 365 kun eslab qolinadi.
+- Zaxira faylida PIN va bot tokeni yo'q.
+- Qarz/to'lov oynasida tayyor summa tugmalari.
+
 ## v2.9.8 — hamma bo'limlar kassa bilan bog'landi
 - **Mening qarzlarim**: yangi qarz qo'shilganda «Kassaga yozilsin / Kassaga tegmasin» tanlanadi. *Men qarzdorman* → pul kassaga KIRIM, *Menga qarzdor* → kassadan CHIQIM. Qatordagi «−» tugmasi: qarzni qaytarsangiz summa kassadan ayriladi (yoki sizga qaytarishsa kassaga qo'shiladi).
 - **Do'konlardagi qarzlarim** va **Yetkazib beruvchilar**: «−» orqali to'lov qilsangiz kassadan chiqim yoziladi. To'lovni «Kassaga tegmasin» qilish ham mumkin.

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SIRIUS STORE — Qarz va Kassa Daftari</title>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<link href="vendor/fa/css/all.min.css" rel="stylesheet">
 <style>
   :root {
     --bg-main: #0a0b0e; --bg-card: #14171f; --bg-card-hover: #1c202b; --bg-input: #1b1f2a;
@@ -801,6 +801,7 @@
       <input type="text" id="inpTxAmount" class="form-input" placeholder="0" inputmode="decimal" style="padding-right:80px; font-size:18px; font-weight:700;">
       <button onclick="evalTxAmount()" style="position:absolute; right:10px; top:8px; background:var(--bg-card); border:1px solid var(--border-color); color:#4da3ff; padding:6px 10px; border-radius:8px; cursor:pointer;"><i class="fa-solid fa-calculator"></i></button>
     </div>
+<div class="chip-row" style="margin-top:8px;"><button type="button" class="chip" onclick="document.getElementById('inpTxAmount').value=50000">50 ming</button><button type="button" class="chip" onclick="document.getElementById('inpTxAmount').value=100000">100 ming</button><button type="button" class="chip" onclick="document.getElementById('inpTxAmount').value=200000">200 ming</button><button type="button" class="chip" onclick="document.getElementById('inpTxAmount').value=500000">500 ming</button></div>
     <div id="payMethodWrap" style="display:none;">
       <label class="form-label">To'lov usuli</label>
       <div class="chips-row" style="padding:0;">
@@ -995,27 +996,10 @@
     v.style.cssText = 'position:fixed;right:6px;bottom:70px;z-index:99998;font:10px sans-serif;color:#8b93a6;opacity:.7;pointer-events:none';
     var C = window.Capacitor;
     v.textContent = 'v2.9 • WebView ' + (m ? m[1] : '?') + ' • ' + (C && C.isNativePlatform && C.isNativePlatform() ? 'APK' : 'web') + ' • plagin ' + (C && C.Plugins && C.Plugins.Sirius ? 'bor' : 'yoq');
-    document.body.appendChild(v);
     setTimeout(function () {
       if (typeof window.__sBack !== 'function') showErr("Ilova to'liq yuklanmadi. WebView " + (m ? m[1] : '?') + " (Android System WebView ni Play Marketdan yangilang)");
     }, 2500);
   });
-  // Tugma bosilganda "click" kelmasa, qaysi element tegib turganini ko'rsatadi
-  (function () {
-    var t0 = 0, tx = 0, ty = 0, clicked = false;
-    document.addEventListener('touchstart', function (e) {
-      var t = e.touches && e.touches[0]; if (!t) return;
-      t0 = Date.now(); tx = t.clientX; ty = t.clientY; clicked = false;
-      setTimeout(function () {
-        if (clicked || !t0) return;
-        var el = document.elementFromPoint(tx, ty);
-        var d = el ? (el.tagName + (el.id ? '#' + el.id : '') + (el.className && el.className.baseVal === undefined ? '.' + String(el.className).split(' ')[0] : '')) : 'yoq';
-        showErr('Bosish qabul qilinmadi. Tagidagi element: ' + d);
-      }, 700);
-    }, { passive: true, capture: true });
-    document.addEventListener('click', function () { clicked = true; }, true);
-    document.addEventListener('touchmove', function () { t0 = 0; }, { passive: true, capture: true });
-  })();
   window.addEventListener('unhandledrejection', function (e) { showErr((e && e.reason && (e.reason.message || e.reason)) || 'va\'da xatosi'); });
 })();
 </script>
@@ -2273,7 +2257,8 @@ function rebuildShadow() {
   });
 }
 function persistLocal() {
-  try { localStorage.setItem('SIRIUS_STORE_DB', JSON.stringify(db)); } catch (e) { console.error(e); }
+  try { localStorage.setItem('SIRIUS_STORE_DB', JSON.stringify(db)); }
+  catch (e) { console.error(e); setTimeout(() => uiAlert(T("DIQQAT: xotira to'lgan, ma'lumot SAQLANMADI! Zaxira nusxa oling va eski rasm/loglarni o'chiring.", 'ВНИМАНИЕ: память заполнена, данные НЕ сохранены! Сделайте резервную копию.')), 0); }
   try { localStorage.setItem('SIRIUS_SHADOW', JSON.stringify(shadow)); } catch (e) { console.error(e); }
 }
 
@@ -2378,7 +2363,7 @@ function applyRemote(remote) {
   const rd = remote.data || {};
   const tomb = Object.assign({}, db.tomb || {});
   Object.keys(rd.tomb || {}).forEach(k => { if (!(tomb[k] >= rd.tomb[k])) tomb[k] = rd.tomb[k]; });
-  const cutoff = Date.now() - 90 * 86400000;
+  const cutoff = Date.now() - 365 * 86400000;
   Object.keys(tomb).forEach(k => { if (tomb[k] < cutoff) delete tomb[k]; });
   let localOnly = false, adopted = 0;
   SYNC_COLLS.forEach(coll => {
@@ -2445,7 +2430,12 @@ async function flushTgQueue() {
   if (!q.length) return;
   localStorage.setItem('SIRIUS_TG_Q', '[]');
   const text = '🔄 ' + devName() + '\n' + q.slice(-15).map(x => '• ' + x).join('\n');
-  try { await sendTextToTelegram(text, false); } catch (e) { }
+  let ok = false;
+  try { ok = await sendTextToTelegram(text, false); } catch (e) { }
+  if (!ok) {
+    let cur = []; try { cur = JSON.parse(localStorage.getItem('SIRIUS_TG_Q') || '[]'); } catch (e) { }
+    localStorage.setItem('SIRIUS_TG_Q', JSON.stringify(q.concat(cur).slice(-40)));
+  }
 }
 async function doSync(manual) {
   SYNC.busy = true;
@@ -2860,7 +2850,7 @@ async function testVoiceReminder() {
 
 // ---------- fayllar, chop etish ----------
 async function downloadLocalBackup() {
-  const name = `SIRIUS_STORE_${new Date().toISOString().slice(0, 10)}.json`, content = JSON.stringify(db, null, 2);
+  const name = `SIRIUS_STORE_${new Date().toISOString().slice(0, 10)}.json`, content = JSON.stringify(Object.assign({}, db, { pinCode: '', tgToken: '' }), null, 2);
   if (!IS_NATIVE) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type: 'application/json' })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); return showToast("Baza qurilmaga yuklab olindi!");
@@ -5166,7 +5156,7 @@ document.addEventListener('visibilitychange', () => {
       onSave: function (v) {
         var t = totals({ method: v.method, dtype: v.dtype, disc: String(isFinite(v.disc) ? v.disc : ''), paid: String(isFinite(v.paid) ? v.paid : '') });
         var c = v.clientId ? db.clients.find(function (x) { return x.id === v.clientId; }) : null, now = new Date().toISOString();
-        P.ensureDB(); var no = ++db.saleSeq;
+        P.ensureDB(); var no = db.saleSeq = db.saleDocs.reduce(function (m, x) { return Math.max(m, x.no || 0); }, db.saleSeq || 0) + 1;
         var cost = CART.reduce(function (s, l) { return s + num(l.qty) * num(l.cost); }, 0);
         var doc = { id: uid('sd_'), no: no, date: now, items: P.copy(CART), subtotal: t.sub, discount: t.disc, total: t.total, paid: t.paid, method: v.method, clientId: c ? c.id : '', clientName: c ? c.name : '', debt: t.rest, cost: cost, profit: t.total - cost, user: curName(), note: (v.note || '').trim(), returned: 0, debtRefunded: 0 };
         if (t.paid > 0) {
@@ -6024,7 +6014,7 @@ document.addEventListener('visibilitychange', () => {
   //  ZAXIRA NUSXA
   // =====================================================================
   window.shareBackup = async function () {
-    var bytes = P.utf8(JSON.stringify(db, null, 2));
+    var bytes = P.utf8(JSON.stringify(Object.assign({}, db, { pinCode: '', tgToken: '' }), null, 2));
     P.shareFile('SIRIUS_STORE_zaxira_' + P.dstr(new Date()) + '.json', 'application/json', bytes, { text: T('SIRIUS STORE zaxira nusxasi', 'Резервная копия SIRIUS STORE') });
   };
 
